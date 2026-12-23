@@ -1,0 +1,115 @@
+/* ===== MindLens — tema "calm wellness" (teal / lavender / netral sejuk) =====
+   Warna dipilih untuk konteks kesehatan mental:
+   teal menenangkan, lavender = mindfulness, netral lembut, kontras aman dibaca. */
+
+:root {
+    --bg: #eef3f4;          /* kabut sejuk */
+    --surface: #ffffff;
+    --ink: #22383f;         /* slate dalam */
+    --muted: #6b7d84;       /* slate pudar */
+    --primary: #3f928a;     /* teal menenangkan */
+    --primary-dark: #347871;
+    --primary-soft: #d7e8e5;
+    --lav: #726bb0;         /* lavender (aksen) */
+    --lav-soft: #e9e6f4;
+    --line: #e2eaec;
+    --track: #e9eff0;
+}
+
+.stApp { background: var(--bg); }
+
+html, body, [class*="css"] {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+}
+
+#MainMenu, footer, header { visibility: hidden; }
+.block-container { max-width: 760px; padding-top: 2.6rem; padding-bottom: 4rem; }
+
+/* ---------- header ---------- */
+.head { text-align: center; margin-bottom: 2.2rem; }
+.head h1 { font-weight: 700; font-size: 2.7rem; letter-spacing: -1px; margin: 0 0 .4rem; color: var(--ink); }
+.head .accent { color: var(--primary); }
+.head p { color: var(--muted); margin: 0; font-size: 1.02rem; }
+.head .rule {
+    width: 56px; height: 4px; margin: 1.1rem auto 0; border-radius: 4px;
+    background: linear-gradient(90deg, var(--primary), var(--lav));
+}
+
+/* ---------- tabs ---------- */
+.stTabs [data-baseweb="tab-list"] { gap: 1.4rem; border-bottom: 1px solid var(--line); }
+.stTabs [data-baseweb="tab"] { font-weight: 600; color: #9fb0b5; padding: .45rem .1rem; }
+.stTabs [aria-selected="true"] { color: var(--ink); }
+.stTabs [data-baseweb="tab-highlight"] { background: var(--primary); }
+
+/* ---------- input ---------- */
+.stTextArea textarea {
+    border-radius: 14px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--ink); font-size: 1rem; padding: .9rem 1rem; transition: border-color .15s, box-shadow .15s;
+}
+.stTextArea textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(63,146,138,.16); }
+.stTextArea textarea::placeholder { color: #a9b6bb; }
+
+/* tombol utama */
+.stButton > button {
+    background: var(--primary); color: #fff; border: none; border-radius: 12px;
+    padding: .58rem 1.7rem; font-weight: 600; transition: background .15s, transform .1s;
+}
+.stButton > button:hover { background: var(--primary-dark); color: #fff; }
+.stButton > button:active { transform: translateY(1px); }
+.stButton > button:focus { box-shadow: 0 0 0 3px rgba(63,146,138,.22); color: #fff; }
+
+/* chip contoh (tombol dengan key ex_*) — lavender lembut */
+[class*="st-key-ex_"] button {
+    background: var(--lav-soft); color: #534c8c; font-weight: 500;
+    padding: .38rem .9rem; border-radius: 999px; font-size: .86rem;
+}
+[class*="st-key-ex_"] button:hover { background: #ded9ef; color: #534c8c; }
+
+.hint { color: var(--muted); font-size: .8rem; margin: .2rem 0 .5rem; }
+
+/* ---------- kartu hasil ---------- */
+.card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 1.7rem 1.9rem; margin-top: 1.3rem;
+    box-shadow: 0 1px 2px rgba(34,56,63,.04), 0 10px 30px rgba(34,56,63,.06);
+    animation: rise .45s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.plabel { color: var(--primary); font-size: .72rem; text-transform: uppercase; letter-spacing: 1.6px; font-weight: 700; }
+.pclass { font-size: 2.1rem; font-weight: 700; color: var(--ink); margin: .2rem 0 1.3rem; }
+
+.bars { margin: .4rem 0 .6rem; }
+.bar-row { display: flex; align-items: center; gap: .85rem; margin: .55rem 0; }
+.bar-label { width: 104px; font-size: .9rem; color: var(--muted); }
+.bar-track { flex: 1; background: var(--track); border-radius: 999px; height: 12px; overflow: hidden; }
+.bar-fill { background: #a9d2cc; height: 100%; border-radius: 999px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.bar-pct { width: 54px; text-align: right; font-size: .85rem; color: var(--muted); }
+/* kelas prediksi ditonjolkan — teal dalam, bukan warna "alarm" */
+.bar-row.active .bar-label { color: var(--ink); font-weight: 700; }
+.bar-row.active .bar-fill { background: var(--primary); }
+.bar-row.active .bar-pct { color: var(--ink); font-weight: 700; }
+
+.guidance {
+    background: #eef5f3; border-left: 3px solid var(--primary); padding: .85rem 1.05rem;
+    border-radius: 10px; color: #35474c; margin-top: 1.3rem; font-size: .95rem; line-height: 1.55;
+}
+.disclaimer { color: var(--muted); font-size: .78rem; margin-top: .9rem; line-height: 1.5; }
+
+/* ---------- footer dukungan (khusus domain wellness) ---------- */
+.support {
+    text-align: center; margin-top: 2.2rem; padding: 1rem 1.2rem;
+    background: var(--lav-soft); border-radius: 14px; color: #534c8c; font-size: .86rem; line-height: 1.5;
+}
+
+/* ---------- Model Evaluation ---------- */
+.section { font-weight: 700; color: var(--ink); margin: 1.6rem 0 .7rem; font-size: 1.05rem; }
+.mtable { width: 100%; border-collapse: collapse; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.mtable th, .mtable td { padding: .72rem 1rem; text-align: center; font-size: .92rem; }
+.mtable thead th { background: #eef3f4; color: var(--muted); font-weight: 600; }
+.mtable thead th.winhead { background: #e4f0ee; color: var(--primary-dark); }
+.mtable td.mname { text-align: left; color: var(--muted); }
+.mtable tbody tr { border-top: 1px solid var(--line); }
+.mtable td.win { background: #eef5f3; color: var(--ink); font-weight: 700; }
