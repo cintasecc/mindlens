@@ -8,3 +8,24 @@ __pycache__/
 .streamlit/secrets.toml
 *.bak
 .ipynb_checkpoints/
+
+# Model backups
+models_backup/
+
+# Downloaded model archives
+mindlens_models_v2.zip
+
+# Virtual environments
+.venv*/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+
+# Local backups and diagnostics
+models_backup/
+mindlens_models_v2.zip
+diagnostic_result.txt
+models/distilbert/training_args.bin

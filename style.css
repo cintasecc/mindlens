@@ -1,333 +1,418 @@
+
+/* =========================
+   DESIGN VARIABLES
+========================= */
+
 :root {
-    --primary: #0F766E;
-    --background: #F8FAFC;
-    --surface: #FFFFFF;
-    --text: #1E293B;
-    --muted: #475569;
-    --border: #E2E8F0;
+    --primary: #0f766e;
+    --primary-light: #e6f5f2;
+    --background: #f8fafc;
+    --surface: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+
+    --normal: #16a34a;
+    --depression: #6366f1;
+    --anxiety: #d97706;
 }
 
-/* Layout */
+
+/* =========================
+   GENERAL LAYOUT
+========================= */
+
 .stApp {
-    background: var(--background);
+    background-color: var(--background);
+}
+
+[data-testid="stMainBlockContainer"] {
+    max-width: 880px;
+    padding-top: 2.5rem;
+    padding-bottom: 1.5rem;
 }
 
 [data-testid="stHeader"] {
-    background: var(--background);
+    background-color: transparent;
 }
 
-.block-container {
-    max-width: 960px;
-    padding: 3.5rem 2rem 3rem;
+
+/* =========================
+   BRAND HEADER
+========================= */
+
+.brand-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 26px;
 }
 
-/* Header */
-.ml-header {
-    margin-bottom: 1.25rem;
+.brand-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+    border-radius: 18px;
+    background: var(--primary);
+    font-size: 30px;
 }
 
-.ml-brand {
-    font-size: 2.5rem;
+.brand-header h1 {
+    font-size: 32px;
     font-weight: 750;
+    letter-spacing: -1.2px;
     color: var(--text);
-    letter-spacing: -1px;
+    margin: 0;
+    padding: 0;
 }
 
-.ml-brand span {
-    color: var(--primary);
-}
-
-.ml-header p {
+.brand-header p {
+    font-size: 14px;
     color: var(--muted);
-    font-size: 1rem;
+    margin: 3px 0 0;
 }
 
-/* Navigation */
+
+/* =========================
+   NAVIGATION TABS
+========================= */
+
 .stTabs [data-baseweb="tab-list"] {
-    gap: 1.5rem;
+    gap: 24px;
     border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
 }
 
 .stTabs [data-baseweb="tab"] {
-    color: var(--muted);
-    font-weight: 500;
-    min-height: 44px;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 4px;
 }
 
 .stTabs [aria-selected="true"] {
     color: var(--primary);
-    font-weight: 700;
 }
 
 .stTabs [data-baseweb="tab-highlight"] {
-    background: var(--primary);
+    background-color: var(--primary);
 }
 
-/* Text input */
-.stTextArea textarea {
-    background: var(--surface);
-    color: var(--text);
-    font-size: 1rem;
-    line-height: 1.6;
-}
 
-.stTextArea [data-baseweb="textarea"] {
-    border: 1px solid #94A3B8;
+/* =========================
+   BUTTONS
+========================= */
+
+.stButton > button {
+    min-height: 42px;
     border-radius: 10px;
-}
-
-.stTextArea [data-baseweb="textarea"]:focus-within {
-    border-color: var(--primary);
-}
-
-/* Buttons */
-.stButton button {
-    min-height: 44px;
-    border-radius: 9px;
-    font-weight: 600;
-}
-
-.stButton button[kind="primary"],
-.stButton button[data-testid="stBaseButton-primary"] {
-    background: var(--primary);
-    color: white;
-    border: 1px solid var(--primary);
-}
-
-.stButton button[kind="primary"]:hover,
-.stButton button[data-testid="stBaseButton-primary"]:hover {
-    background: #115E59;
-    color: white;
-}
-
-.stButton button[kind="secondary"],
-.stButton button[data-testid="stBaseButton-secondary"] {
-    background: white;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
     color: var(--text);
-    border: 1px solid #CBD5E1;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 0.15s ease;
 }
 
-.stButton button[kind="secondary"]:hover,
-.stButton button[data-testid="stBaseButton-secondary"]:hover {
-    background: #F0FDFA;
+.stButton > button:hover {
     color: var(--primary);
     border-color: var(--primary);
+    background-color: var(--primary-light);
 }
 
-/* Empty state */
-.ml-empty {
-    padding: 2rem 1rem;
-    text-align: center;
-    color: var(--muted);
+.stButton > button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
-.ml-empty strong {
-    color: var(--text);
+
+/* =========================
+   MODEL SELECTOR
+========================= */
+
+[data-baseweb="select"] > div {
+    border-radius: 10px;
+    background-color: var(--surface);
+    border-color: var(--border);
 }
 
-.ml-empty p {
-    margin-top: 0.5rem;
+
+/* =========================
+   CHAT MESSAGES
+========================= */
+
+[data-testid="stChatMessage"] {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 8px;
+    gap: 12px;
 }
 
-/* Prediction card */
-.ml-result {
-    padding: 1.5rem;
-    border: 1px solid var(--tone-border);
-    border-radius: 12px;
-    background: var(--tone-bg);
-    color: var(--tone-text);
+/* User message bubble */
+
+[data-testid="stChatMessage"]:has(
+    [data-testid="stChatMessageAvatarUser"]
+) {
+    flex-direction: row-reverse;
+    width: fit-content;
+    max-width: 85%;
+    margin-left: auto;
+    background-color: var(--primary-light);
+    border-color: #cce5de;
+    border-radius: 16px 16px 4px 16px;
 }
 
-.ml-tone-normal {
-    --tone-bg: #F0FDF4;
-    --tone-text: #166534;
-    --tone-border: #BBF7D0;
+[data-testid="stChatMessageAvatarUser"] {
+    background-color: var(--primary);
+    color: #ffffff;
 }
 
-.ml-tone-depression {
-    --tone-bg: #EEF2FF;
-    --tone-text: #3730A3;
-    --tone-border: #C7D2FE;
-}
-
-.ml-tone-anxiety {
-    --tone-bg: #FFFBEB;
-    --tone-text: #92400E;
-    --tone-border: #FDE68A;
-}
-
-.ml-result-label {
-    font-size: 0.875rem;
-    font-weight: 600;
-}
-
-.ml-prediction {
-    font-size: 2rem;
-    font-weight: 750;
-    margin: 0.25rem 0;
+[data-testid="stChatMessageContent"] {
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.ml-score {
-    font-size: 0.95rem;
-}
-
-.ml-result-meta {
-    color: var(--muted);
-    margin: 1rem 0;
-    font-size: 0.875rem;
-}
-
-/* Probability bars */
-.ml-bars-title {
-    font-weight: 700;
-    margin: 1rem 0;
+[data-testid="stChatMessageContent"] p {
+    font-size: 14px;
+    line-height: 1.7;
     color: var(--text);
 }
 
-.ml-bar-row {
-    margin-bottom: 1rem;
+[data-testid="stChatMessageContent"] pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: inherit;
 }
 
-.ml-bar-label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.75rem;
-    font-size: 0.9rem;
-    color: var(--muted);
-    margin-bottom: 0.4rem;
+
+/* =========================
+   CHAT INPUT
+========================= */
+
+[data-testid="stChatInput"] {
+    margin-top: 8px;
 }
 
-.ml-bar-active .ml-bar-label {
-    font-weight: 700;
-    color: var(--text);
-}
-
-.ml-bar-track {
-    width: 100%;
-    height: 10px;
-    background: #E2E8F0;
-    border-radius: 6px;
-    overflow: hidden;
-}
-
-.ml-bar-fill {
-    height: 100%;
-    max-width: 100%;
-    border-radius: 6px;
-}
-
-.ml-normal {
-    background: #15803D;
-}
-
-.ml-depression {
-    background: #4338CA;
-}
-
-.ml-anxiety {
-    background: #B45309;
-}
-
-/* Disclaimer */
-.ml-notice {
-    background: #F0FDFA;
-    border-left: 3px solid var(--primary);
-    padding: 1rem;
-    color: #134E4A;
-    border-radius: 6px;
-    font-size: 0.875rem;
+[data-testid="stChatInput"] textarea {
+    font-size: 14px;
     line-height: 1.6;
 }
 
-/* Evaluation cards */
-.ml-model-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-top: 3px solid #64748B;
-    padding: 1.25rem;
-    border-radius: 12px;
+[data-testid="stChatInput"] [data-baseweb="textarea"] {
+    border-radius: 14px;
+    border-color: var(--border);
+    background-color: var(--surface);
 }
 
-.ml-model-transformer {
-    border-top-color: var(--primary);
+[data-testid="stChatInputSubmitButton"]:not(:disabled) {
+    background-color: var(--primary);
+    color: #ffffff;
+    border-radius: 9px;
 }
 
-.ml-model-name {
+[data-testid="stChatInputSubmitButton"]:disabled {
+    opacity: 0.45;
+}
+
+
+/* =========================
+   RESULT CARD
+========================= */
+
+.result-card {
+    width: 100%;
+    box-sizing: border-box;
+    background-color: var(--surface);
     color: var(--text);
+}
+
+.result-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    color: var(--muted);
+    margin-bottom: 10px;
+}
+
+.result-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.prediction {
+    font-size: 28px;
+    line-height: 1.3;
+    font-weight: 750;
+    letter-spacing: -0.7px;
+}
+
+.confidence {
+    font-size: 28px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.result-description {
+    font-size: 13px !important;
+    line-height: 1.65;
+    color: var(--muted) !important;
+    margin-bottom: 16px;
+}
+
+.result-divider {
+    width: 100%;
+    height: 1px;
+    background-color: var(--border);
+    margin: 16px 0;
+}
+
+.distribution-title {
+    font-size: 13px;
     font-weight: 650;
+    color: var(--text);
+    margin-bottom: 16px;
 }
 
-.ml-metric-value {
+
+/* =========================
+   PROBABILITY BARS
+========================= */
+
+.score-item {
+    margin-bottom: 16px;
+}
+
+.score-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+    font-size: 13px;
+    font-weight: 550;
     color: var(--text);
-    font-size: clamp(1.5rem, 4vw, 2rem);
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+    width: 100%;
+    height: 9px;
+    border-radius: 20px;
+    background-color: #f1f5f9;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    border-radius: 20px;
+}
+
+.model-info {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 20px;
+}
+
+
+/* =========================
+   MODEL EVALUATION
+========================= */
+
+[data-testid="stMetric"] {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    border-radius: 14px;
+}
+
+[data-testid="stMetricValue"] {
+    color: var(--primary);
     font-weight: 750;
 }
 
-.ml-model-transformer .ml-metric-value {
-    color: var(--primary);
-}
-
-.ml-muted {
-    font-size: 0.875rem;
+[data-testid="stMetricLabel"] {
     color: var(--muted);
 }
 
-/* Evaluation table */
-.ml-table-wrap {
-    background: white;
-    border: 1px solid var(--border);
+[data-testid="stExpander"] {
     border-radius: 12px;
-    overflow-x: auto;
+    background-color: var(--surface);
 }
 
-.ml-table {
-    width: 100%;
-    border-collapse: collapse;
-    color: var(--text);
-}
 
-.ml-table th,
-.ml-table td {
-    padding: 0.85rem;
-    text-align: right;
-    border-bottom: 1px solid var(--border);
-}
+/* =========================
+   DISCLAIMER & FOOTER
+========================= */
 
-.ml-table th:first-child {
-    text-align: left;
-}
-
-.ml-table thead th {
-    background: #F1F5F9;
+.disclaimer {
+    text-align: center;
+    font-size: 11px;
     color: var(--muted);
-    font-weight: 600;
+    line-height: 1.7;
+    max-width: 600px;
+    margin: 14px auto;
 }
 
-.ml-table td.ml-best {
-    background: #F0FDFA;
-    color: #115E59;
-    font-weight: 700;
+.footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 20px 0 8px;
+    margin-top: 24px;
+    border-top: 1px solid var(--border);
 }
 
-/* Mobile responsive */
-@media (max-width: 640px) {
-    .block-container {
-        padding: 3rem 1rem 2rem;
+
+/* =========================
+   RESPONSIVE MOBILE
+========================= */
+
+@media (max-width: 600px) {
+
+    [data-testid="stMainBlockContainer"] {
+        padding: 1.5rem 1rem;
     }
 
-    .ml-brand {
-        font-size: 2rem;
+    .brand-header h1 {
+        font-size: 26px;
     }
 
-    .ml-result {
-        padding: 1rem;
+    .brand-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 24px;
+        border-radius: 13px;
     }
 
-    .ml-table th,
-    .ml-table td {
-        font-size: 0.8rem;
-        padding: 0.6rem;
+    [data-testid="stChatMessage"] {
+        padding: 12px;
+    }
+
+    [data-testid="stChatMessage"]:has(
+        [data-testid="stChatMessageAvatarUser"]
+    ) {
+        max-width: 95%;
+    }
+
+    .prediction,
+    .confidence {
+        font-size: 23px;
+    }
+
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 16px;
+    }
+
+    .stButton > button {
+        font-size: 12px;
     }
 }

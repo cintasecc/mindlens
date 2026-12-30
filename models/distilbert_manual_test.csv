@@ -1,0 +1,10 @@
+text,expected,prediction,confidence,correct
+I feel happy and excited about my future.,Normal,Normal,99.97366070747375,True
+I feel tired because I stayed up late studying.,Normal,Normal,99.98418092727661,True
+I feel hopeless and empty every day.,Depression,Depression,99.91161227226257,True
+I have lost interest in everything I used to enjoy.,Depression,Normal,99.95595812797546,False
+I feel nervous and constantly worry about my future.,Anxiety,Anxiety,99.96966123580933,True
+I cannot sleep because I keep worrying about everything.,Anxiety,Anxiety,53.95263433456421,True
+I cannot sleep because I drank too much coffee.,Normal,Depression,99.5048463344574,False
+I cannot sleep because I feel empty and hopeless.,Depression,Depression,99.97404217720032,True
+I cannot sleep because I am afraid something bad will happen.,Anxiety,Depression,99.86969828605652,False

@@ -1,3 +1,4 @@
+
 import logging
 from pathlib import Path
 
@@ -5,451 +6,423 @@ import numpy as np
 import streamlit as st
 import predictors as P
 
+
+# PAGE CONFIG
 st.set_page_config(
-    page_title="MindLens | Mental Health Text Classification",
+    page_title="MindLens",
+    page_icon="🧠",
     layout="centered",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="collapsed"
 )
 
-BASE_DIR = Path(__file__).resolve().parent
+
+# LOAD CSS
+css_path = Path(__file__).parent / "style.css"
+
+if css_path.exists():
+    st.markdown(
+        f"<style>{css_path.read_text(encoding='utf-8')}</style>",
+        unsafe_allow_html=True
+    )
+
+
+# CONSTANTS
+MODELS = ["DistilBERT", "Bi-LSTM"]
+
+COLORS = {
+    "Normal": "#16A34A",
+    "Depression": "#6366F1",
+    "Anxiety": "#D97706"
+}
 
 EXAMPLES = {
-    "Normal": "I had a productive day at work and met some friends for dinner.",
-    "Depression": "I feel so empty and tired all the time, nothing seems to matter anymore.",
-    "Anxiety": "My heart keeps racing and I can't stop worrying about everything.",
+    "Normal": "I enjoyed spending time with my friends today.",
+    "Depression": "I feel empty and hopeless every day.",
+    "Anxiety": "I keep worrying that something bad will happen."
 }
 
-MODEL_OPTIONS = {
-    "DistilBERT": "DistilBERT (Recommended)",
-    "Bi-LSTM": "Bi-LSTM (Baseline)",
-}
 
-METRIC_LABELS = {
-    "accuracy": "Accuracy",
-    "precision_macro": "Precision (macro)",
-    "recall_macro": "Recall (macro)",
-    "f1_macro": "F1-score (macro)",
-    "f1_weighted": "F1-score (weighted)",
-}
+# SESSION STATE
+if "mindlens_chat" not in st.session_state:
+    st.session_state.mindlens_chat = []
 
-CLASS_STYLES = {
-    "Normal": "normal",
-    "Depression": "depression",
-    "Anxiety": "anxiety",
-}
 
-DISCLAIMER = (
-    "MindLens is an academic machine learning project. Predictions describe "
-    "patterns in text, not a person's mental health. They are not a medical "
-    "or psychological diagnosis. If you are struggling, consider reaching out "
-    "to someone you trust or a qualified professional."
-)
+def clear_chat():
+    st.session_state.mindlens_chat = []
 
 
-# ==================== UI HELPERS ====================
-
-def load_css():
-    css = (BASE_DIR / "style.css").read_text(encoding="utf-8")
-    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
-
-
-def clear_result():
-    st.session_state.pop("mind_result", None)
-
-
-def set_example(value):
-    st.session_state["mind_text"] = value
-    clear_result()
-
-
-def render_result(probs, pred, model, is_dummy):
-    style = CLASS_STYLES[pred]
-    top_score = float(max(probs)) * 100
-
-    label = "Illustrative class" if is_dummy else "Predicted class"
-    score_label = "Example score" if is_dummy else "Model score"
-
-    rows = []
-
-    for cls, score in zip(P.CLASSES, probs):
-        pct = float(score) * 100
-        active = " ml-bar-active" if cls == pred else ""
-
-        rows.append(
-            f'<div class="ml-bar-row{active}">'
-            f'<div class="ml-bar-label">'
-            f'<span>{cls}</span>'
-            f'<span>{pct:.1f}%</span>'
-            f'</div>'
-            f'<div class="ml-bar-track">'
-            f'<div class="ml-bar-fill ml-{CLASS_STYLES[cls]}" '
-            f'style="width:{pct:.6f}%"></div>'
-            f'</div>'
-            f'</div>'
-        )
-
-    st.markdown(
-        f'<div class="ml-result ml-tone-{style}">'
-        f'<div class="ml-result-label">{label}</div>'
-        f'<div class="ml-prediction">{pred}</div>'
-        f'<div class="ml-score">{score_label}: {top_score:.1f}%</div>'
-        f'</div>'
-        f'<div class="ml-result-meta">Selected model: {model}</div>'
-        f'<div class="ml-bars-title">Class scores</div>'
-        + "".join(rows),
-        unsafe_allow_html=True,
-    )
-
-    if is_dummy:
-        st.caption(
-            "These are simulated scores, not output from a trained model."
-        )
-    else:
-        st.caption(
-            "Scores are model estimates, not clinical certainty. "
-            "The class with the highest score is selected."
-        )
-
-
-def load_evaluation():
-    raw = P.load_metrics()
-
-    if raw is None:
-        return None
-
-    metrics = {}
-
-    for model in ("Bi-LSTM", "DistilBERT"):
-        metrics[model] = {}
-
-        for key in METRIC_LABELS:
-            value = float(raw[model][key])
-
-            if not np.isfinite(value) or not 0 <= value <= 1:
-                raise ValueError(f"Invalid metric: {model} / {key}")
-
-            metrics[model][key] = value
-
-    return metrics
-
-
-def render_metrics(metrics):
-    baseline = metrics["Bi-LSTM"]
-    transformer = metrics["DistilBERT"]
-
-    c1, c2 = st.columns(2)
-
-    for col, name, values, css_class in (
-        (c1, "Bi-LSTM", baseline, "baseline"),
-        (c2, "DistilBERT", transformer, "transformer"),
-    ):
-        with col:
-            st.markdown(
-                f'<div class="ml-model-card ml-model-{css_class}">'
-                f'<div class="ml-model-name">{name}</div>'
-                f'<div class="ml-metric-value">'
-                f'{values["accuracy"]:.2%}</div>'
-                f'<div class="ml-muted">Reported test accuracy</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-
-    rows = []
-
-    for key, label in METRIC_LABELS.items():
-        b = baseline[key]
-        d = transformer[key]
-
-        b_class = ' class="ml-best"' if b > d else ""
-        d_class = ' class="ml-best"' if d > b else ""
-
-        rows.append(
-            f'<tr>'
-            f'<th scope="row">{label}</th>'
-            f'<td{b_class}>{b:.2%}</td>'
-            f'<td{d_class}>{d:.2%}</td>'
-            f'</tr>'
-        )
-
-    st.markdown(
-        '<div class="ml-table-wrap">'
-        '<table class="ml-table">'
-        '<thead>'
-        '<tr>'
-        '<th scope="col">Metric</th>'
-        '<th scope="col">Bi-LSTM</th>'
-        '<th scope="col">DistilBERT</th>'
-        '</tr>'
-        '</thead>'
-        '<tbody>'
-        + "".join(rows)
-        + '</tbody></table></div>',
-        unsafe_allow_html=True,
-    )
-
-    st.caption("Highlighted cells indicate the higher score for each metric.")
-
-    delta = (transformer["accuracy"] - baseline["accuracy"]) * 100
-
-    if delta > 0:
-        insight = (
-            f"DistilBERT's reported accuracy is "
-            f"{delta:.2f} percentage points higher."
-        )
-    elif delta < 0:
-        insight = (
-            f"Bi-LSTM's reported accuracy is "
-            f"{-delta:.2f} percentage points higher."
-        )
-    else:
-        insight = "Both models have the same reported accuracy."
-
-    st.markdown(f"**Accuracy comparison:** {insight}")
-
-    st.caption(
-        "Source: models/metrics.json. These are stored evaluation results, "
-        "not live predictions."
-    )
-
-
-# ==================== HEADER ====================
-
-load_css()
-
-st.markdown(
-    '<div class="ml-header">'
-    '<div class="ml-brand">Mind<span>Lens</span></div>'
-    '<p>Mental health text classification</p>'
-    '</div>',
-    unsafe_allow_html=True,
-)
-
-tab_analyze, tab_eval = st.tabs(
-    ["Analyze", "Model Evaluation"]
-)
-
-
-# ==================== ANALYZE ====================
-
-with tab_analyze:
-    st.markdown("## Analyze text")
-
-    st.caption(
-        "Explore patterns in English text using Bi-LSTM or DistilBERT."
-    )
-
-    with st.container(border=True):
-
-        st.markdown("**Try an example**")
-
-        for col, (name, example) in zip(
-            st.columns(3), EXAMPLES.items()
-        ):
-            col.button(
-                name,
-                key=f"ex_{name}",
-                width="stretch",
-                on_click=set_example,
-                args=(example,),
-            )
-
-        text = st.text_area(
-            "Enter English text",
-            key="mind_text",
-            height=164,
-            placeholder="Type or paste a sentence or paragraph...",
-            on_change=clear_result,
-        )
-
-        st.caption(
-            f"{len(text)} characters • English text only"
-        )
-
-        model = st.radio(
-            "Select model",
-            options=list(MODEL_OPTIONS),
-            format_func=MODEL_OPTIONS.get,
-            key="mind_model",
-            on_change=clear_result,
-        )
-
-        submitted = st.button(
-            "Analyze Text",
-            type="primary",
-            width="stretch",
-            key="analyze",
-        )
-
-        st.button(
-            "Clear text",
-            key="clear",
-            on_click=set_example,
-            args=("",),
-            width="stretch",
-        )
-
-        if submitted:
-            clear_result()
-
-            if not text.strip() or not P.clean_text(text):
-                st.warning(
-                    "Enter a sentence or paragraph containing English letters."
-                )
-
-            else:
-                try:
-                    with st.spinner("Analyzing text..."):
-
-                        probs, is_dummy = P.analyze(
-                            text.strip(), model
-                        )
-
-                        probs = np.asarray(
-                            probs, dtype=float
-                        ).ravel()
-
-                        if (
-                            probs.size != len(P.CLASSES)
-                            or not np.isfinite(probs).all()
-                            or (probs < 0).any()
-                            or (probs > 1).any()
-                            or not np.isclose(
-                                probs.sum(), 1, atol=1e-3
-                            )
-                        ):
-                            raise ValueError(
-                                "Model returned invalid class probabilities."
-                            )
-
-                    st.session_state["mind_result"] = {
-                        "text": text.strip(),
-                        "model": model,
-                        "probs": probs.tolist(),
-                        "is_dummy": bool(is_dummy),
-                    }
-
-                except Exception:
-                    logging.exception("MindLens inference failed")
-
-                    st.error(
-                        "Analysis could not be completed. "
-                        "Check your model files and installed dependencies, "
-                        "then try again. Technical details are available "
-                        "in the terminal."
-                    )
-
-    st.markdown("## Analysis result")
-
-    with st.container(border=True):
-        result = st.session_state.get("mind_result")
-
-        if (
-            result is not None
-            and result["text"] == text.strip()
-            and result["model"] == model
-        ):
-
-            if result["is_dummy"]:
-                st.warning(
-                    "Demo mode — trained model files were not found. "
-                    "The scores below are illustrative only."
-                )
-
-            pred = P.CLASSES[
-                int(np.argmax(result["probs"]))
-            ]
-
-            render_result(
-                result["probs"],
-                pred,
-                result["model"],
-                result["is_dummy"],
-            )
-
-        else:
-            st.markdown(
-                '<div class="ml-empty">'
-                '<strong>No analysis yet</strong>'
-                '<p>Enter text and select Analyze Text to view '
-                'the classification and class scores.</p>'
-                '</div>',
-                unsafe_allow_html=True,
-            )
-
-    st.markdown(
-        f'<div class="ml-notice">{DISCLAIMER}</div>',
-        unsafe_allow_html=True,
-    )
-
-
-# ==================== MODEL EVALUATION ====================
-
-with tab_eval:
-
-    st.markdown("## Model evaluation")
-
-    st.caption(
-        "Compare the recorded performance of the two trained models."
-    )
+# PREDICTION
+def analyze_message(text, model):
+    result = {
+        "text": text,
+        "model": model
+    }
 
     try:
-        metrics = load_evaluation()
+        if not P.clean_text(text):
+            result["error"] = "Please enter a valid English sentence."
+            return result
 
-    except (OSError, TypeError, ValueError, KeyError):
-        logging.exception(
-            "MindLens evaluation data could not be read"
-        )
+        probs, is_dummy = P.analyze(text, model)
 
-        st.error(
-            "Evaluation data could not be read. "
-            "Check models/metrics.json."
-        )
-
-    else:
-        if metrics is None:
-            st.info(
-                "No evaluation data found. Add models/metrics.json."
+        if is_dummy:
+            result["error"] = (
+                "The trained model is unavailable. "
+                "Please check your model files."
             )
+            return result
 
-        else:
-            st.markdown("### Metric comparison")
-            render_metrics(metrics)
+        probs = np.asarray(probs, dtype=float).reshape(-1)
 
-    st.markdown("### Confusion matrices")
+        if (
+            len(probs) != len(P.CLASSES)
+            or not np.all(np.isfinite(probs))
+            or np.any(probs < 0)
+            or np.any(probs > 1)
+        ):
+            raise ValueError("Invalid model probabilities.")
 
-    st.caption(
-        "Compare correct predictions and misclassifications "
-        "across the three classes."
+        result["probs"] = probs.tolist()
+
+    except Exception:
+        logging.exception("MindLens prediction failed")
+
+        result["error"] = (
+            "Analysis could not be completed. "
+            "Please check the model files and terminal logs."
+        )
+
+    return result
+
+
+# DISPLAY ANALYSIS RESULT
+def render_result(result):
+    if "error" in result:
+        st.error(result["error"])
+        return
+
+    probs = result["probs"]
+    index = int(np.argmax(probs))
+    predicted_class = P.CLASSES[index]
+    score = probs[index] * 100
+    color = COLORS.get(predicted_class, "#0F766E")
+
+    explanations = {
+        "Normal": (
+            "The text contains patterns associated with "
+            "the model's Normal class."
+        ),
+        "Depression": (
+            "The text contains patterns associated with "
+            "the model's Depression class."
+        ),
+        "Anxiety": (
+            "The text contains patterns associated with "
+            "the model's Anxiety class."
+        )
+    }
+
+    bars = ""
+
+    for label, probability in zip(P.CLASSES, probs):
+        percentage = probability * 100
+        bar_color = COLORS.get(label, "#0F766E")
+
+        bars += f"""
+<div class="score-item">
+    <div class="score-label">
+        <span>{label}</span>
+        <span>{percentage:.2f}%</span>
+    </div>
+    <div class="progress-track">
+        <div class="progress-fill"
+             style="width:{percentage:.4f}%;
+                    background:{bar_color};">
+        </div>
+    </div>
+</div>
+"""
+
+    html = f"""
+<div class="result-card">
+    <div class="result-label">ANALYSIS RESULT</div>
+
+    <div class="result-heading">
+        <span class="prediction" style="color:{color};">
+            {predicted_class}
+        </span>
+
+        <span class="confidence" style="color:{color};">
+            {score:.2f}%
+        </span>
+    </div>
+
+    <p class="result-description">
+        {explanations.get(predicted_class, "")}
+    </p>
+
+    <div class="result-divider"></div>
+
+    <div class="distribution-title">
+        Prediction probabilities
+    </div>
+
+    {bars}
+
+    <div class="model-info">
+        Analyzed using {result["model"]}
+    </div>
+</div>
+"""
+
+    st.markdown(html, unsafe_allow_html=True)
+
+
+# HEADER
+st.markdown(
+    """
+<div class="brand-header">
+    <div class="brand-icon">🧠</div>
+    <div>
+        <h1>MindLens</h1>
+        <p>Mental Health Text Analysis</p>
+    </div>
+</div>
+""",
+    unsafe_allow_html=True
+)
+
+
+# NAVIGATION
+chat_tab, evaluation_tab = st.tabs(
+    ["Chat Analysis", "Model Evaluation"]
+)
+
+
+# CHAT ANALYSIS
+with chat_tab:
+
+    settings_col, clear_col = st.columns(
+        [3, 1],
+        vertical_alignment="bottom"
     )
 
-    c1, c2 = st.columns(2)
+    with settings_col:
+        model = st.selectbox(
+            "Select model",
+            MODELS,
+            format_func=lambda name: (
+                f"{name} — Recommended"
+                if name == "DistilBERT"
+                else f"{name} — Baseline"
+            )
+        )
 
-    for col, name, path in (
-        (c1, "Bi-LSTM", P.CM_BILSTM),
-        (c2, "DistilBERT", P.CM_DISTILBERT),
+    with clear_col:
+        st.button(
+            "New Chat",
+            on_click=clear_chat,
+            width="stretch"
+        )
+
+    # Example messages
+    st.caption("Try an example")
+
+    example_prompt = None
+    example_cols = st.columns(3)
+
+    for col, (label, example) in zip(
+        example_cols, EXAMPLES.items()
     ):
         with col:
-            with st.container(border=True):
+            if st.button(
+                label,
+                key=f"example_{label}",
+                width="stretch"
+            ):
+                example_prompt = example
 
-                st.markdown(f"**{name}**")
+    # Chat history container
+    messages = st.container(height=480, border=True)
 
-                if Path(path).is_file():
-                    try:
-                        st.image(
-                            path,
-                            width="stretch",
-                        )
+    with messages:
 
-                    except Exception:
-                        logging.exception(
-                            "MindLens confusion matrix could not be displayed"
-                        )
+        with st.chat_message("assistant", avatar="🧠"):
+            st.markdown(
+                "**Hello! Welcome to MindLens.**"
+            )
 
-                        st.warning(
-                            "Confusion matrix could not be displayed."
-                        )
+            st.write(
+                "Send me an English sentence, and I will "
+                "analyze its emotional patterns using "
+                "a machine learning model."
+            )
 
-                else:
-                    st.caption(
-                        f"{Path(path).name} not found."
-                    )
+        for result in st.session_state.mindlens_chat:
+
+            with st.chat_message("user"):
+                st.text(result["text"])
+
+            with st.chat_message("assistant", avatar="🧠"):
+                render_result(result)
+
+    # User message box
+    user_prompt = st.chat_input(
+        "Write your message in English...",
+        max_chars=3000
+    )
+
+    prompt = user_prompt or example_prompt
+
+    if prompt and prompt.strip():
+
+        prompt = prompt.strip()
+
+        with messages:
+
+            with st.chat_message("user"):
+                st.text(prompt)
+
+            with st.chat_message("assistant", avatar="🧠"):
+
+                with st.spinner("Analyzing your message..."):
+                    result = analyze_message(prompt, model)
+
+                render_result(result)
+
+        st.session_state.mindlens_chat.append(result)
+
+    st.markdown(
+        """
+<div class="disclaimer">
+    MindLens is an educational machine learning project.
+    Each message is analyzed independently.
+    Predictions are not a medical or psychological diagnosis.
+</div>
+""",
+        unsafe_allow_html=True
+    )
+
+
+# MODEL EVALUATION
+with evaluation_tab:
+
+    st.subheader("Model Performance")
+
+    st.caption(
+        "Evaluation of DistilBERT and Bi-LSTM "
+        "on the test dataset."
+    )
+
+    metric_names = {
+        "accuracy": "Accuracy",
+        "precision_macro": "Precision (Macro)",
+        "recall_macro": "Recall (Macro)",
+        "f1_macro": "F1-Score (Macro)",
+        "f1_weighted": "F1-Score (Weighted)"
+    }
+
+    try:
+        metrics = P.load_metrics() or {}
+    except Exception:
+        logging.exception("Could not load evaluation metrics")
+        metrics = {}
+
+    def format_metric(model_name, metric_name):
+        model_metrics = metrics.get(model_name) or {}
+        value = model_metrics.get(metric_name)
+
+        if value is None:
+            return "N/A"
+
+        try:
+            return f"{float(value) * 100:.2f}%"
+        except (ValueError, TypeError):
+            return "N/A"
+
+    if metrics:
+
+        left, right = st.columns(2)
+
+        with left:
+            st.metric(
+                "DistilBERT Accuracy",
+                format_metric("DistilBERT", "accuracy")
+            )
+
+        with right:
+            st.metric(
+                "Bi-LSTM Accuracy",
+                format_metric("Bi-LSTM", "accuracy")
+            )
+
+        comparison = []
+
+        for key, label in metric_names.items():
+            comparison.append({
+                "Metric": label,
+                "DistilBERT": format_metric("DistilBERT", key),
+                "Bi-LSTM": format_metric("Bi-LSTM", key)
+            })
+
+        st.markdown("#### Performance Comparison")
+        st.table(comparison)
+
+    else:
+        st.info("Evaluation metrics are not available.")
+
+    st.divider()
+
+    # Confusion matrices
+    st.subheader("Confusion Matrix")
+
+    cm_model = st.radio(
+        "Select model",
+        MODELS,
+        horizontal=True,
+        key="confusion_matrix_model"
+    )
+
+    cm_path = (
+        P.CM_DISTILBERT
+        if cm_model == "DistilBERT"
+        else P.CM_BILSTM
+    )
+
+    if cm_path and Path(cm_path).is_file():
+        st.image(
+            str(cm_path),
+            caption=f"{cm_model} Confusion Matrix",
+            width="stretch"
+        )
+    else:
+        st.info("Confusion matrix image is not available.")
+
+    st.divider()
+
+    st.subheader("About the Models")
+
+    with st.expander("DistilBERT"):
+        st.write(
+            "DistilBERT is a lightweight Transformer-based "
+            "model that analyzes contextual relationships "
+            "between words to classify text."
+        )
+
+    with st.expander("Bi-LSTM"):
+        st.write(
+            "Bidirectional LSTM processes text sequences "
+            "in forward and backward directions to capture "
+            "contextual information."
+        )
+
+
+# FOOTER
+st.markdown(
+    """
+<div class="footer">
+    MindLens · Machine Learning Project
+</div>
+""",
+    unsafe_allow_html=True
+)
