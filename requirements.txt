@@ -1,6 +1,7 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 streamlit
-tensorflow-cpu
+tensorflow-cpu; sys_platform == "linux"
+tensorflow; sys_platform == "darwin"
 torch
 transformers
 pandas
